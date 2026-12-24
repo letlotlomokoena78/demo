@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout — Cannibus</title>
+  <link rel="stylesheet" href="store.css">
+  <script src="store.js" defer></script>
+  <script defer>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const store = window.Storefront;
+      const summary = document.getElementById("order-summary");
+      const form = document.getElementById("checkout-form");
+      const message = document.getElementById("message");
+      const closedNotice = document.getElementById("store-closed-notice");
+      const submitButton = form.querySelector("button[type=submit]");
+      let currentTerms;
+      let siteSettings;
+      try {
+        [siteSettings] = await Promise.all([store.loadSiteSettings(), store.loadProducts()]);
+        document.getElementById("store-announcement").textContent = [siteSettings.announcement, store.freeShippingMessage()]
+          .filter(Boolean).join(" · ");
+        closedNotice.hidden = siteSettings.storeOpen;
+        currentTerms = await store.getTerms();
+        const effectiveDate = new Intl.DateTimeFormat("en-ZA", {
+          day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
+        }).format(new Date(`${currentTerms.effectiveDate}T00:00:00Z`));
+        document.getElementById("terms-version").textContent = `Effective ${effectiveDate} · Version ${currentTerms.version}`;
+        const cart = store.readCart();
+        if (!store.itemCount(cart)) {
+          summary.textContent = "Your bag is empty. Add products before checking out.";
+          submitButton.disabled = true;
+          return;
+        }
+        const subtotal = store.subtotal(cart);
+        const delivery = store.shipping(cart);
+        summary.innerHTML = `
+          <div class="summary-line"><span>Items (${store.itemCount(cart)})</span><strong>${store.money.format(subtotal)}</strong></div>
+          <div class="summary-line"><span>Delivery</span><strong>${delivery ? store.money.format(delivery) : "Free"}</strong></div>
+          <div class="summary-line total"><span>Total to pay by EFT</span><strong>${store.money.format(subtotal + delivery)}</strong></div>`;
+        if (!siteSettings.storeOpen) {
+          submitButton.disabled = true;
+          return;
+        }
+        if (!siteSettings.paymentConfigured) {
+          submitButton.disabled = true;
+          submitButton.textContent = "Secure EFT setup in progress";
+          message.textContent = "Checkout is temporarily unavailable while secure EFT payment setup is being completed. Your bag will be kept.";
+          message.classList.add("visible");
+          return;
+        }
+      } catch (error) {
+        message.textContent = error.message;
+        message.classList.add("visible");
+        return;
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const button = form.querySelector("button[type=submit]");
+        button.disabled = true;
+        button.textContent = "Connecting to Ozow…";
+        message.classList.remove("visible");
+        try {
+          const data = new FormData(form);
+          const deliveryAddress = Object.fromEntries(data.entries());
+          delete deliveryAddress.acceptTerms;
+          const cart = store.readCart();
+          const items = Object.entries(cart).map(([productId, quantity]) => ({ productId, quantity }));
+          const checkoutFingerprint = [...new Uint8Array(await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(JSON.stringify({ items, deliveryAddress }))
+          ))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+          const attemptStorageKey = "field-found-checkout-attempt";
+          let attempt;
+          try {
+            attempt = JSON.parse(sessionStorage.getItem(attemptStorageKey) || "null");
+          } catch (storageError) {
+            console.error("Could not read the saved checkout attempt.", storageError);
+            try { sessionStorage.removeItem(attemptStorageKey); } catch {}
+          }
+          if (!attempt || attempt.fingerprint !== checkoutFingerprint || !attempt.key) {
+            attempt = { fingerprint: checkoutFingerprint, key: crypto.randomUUID() };
+            try {
+              sessionStorage.setItem(attemptStorageKey, JSON.stringify(attempt));
+            } catch (storageError) {
+              console.error("Could not save the checkout attempt.", storageError);
+            }
+          }
+          if (!currentTerms) throw new Error("The Terms and Conditions could not be loaded. Please refresh the page.");
+          if (!attempt?.key) throw new Error("A secure checkout attempt could not be created. Please refresh the page and try again.");
+          const order = await store.createOrder(items, deliveryAddress, attempt.key, true, currentTerms.version);
+          sessionStorage.setItem("field-found-last-order", order.orderId);
+          window.location.assign(order.paymentUrl);
+        } catch (error) {
+          message.textContent = `${error.message} Your bag has been kept so you can retry.`;
+          message.classList.add("visible");
+          button.disabled = false;
+          button.textContent = "Pay securely with Ozow EFT";
+        }
+      });
+    });
+  </script>
+</head>
+<body>
+  <div class="bar" id="store-announcement">South African bank EFT checkout</div>
+  <header class="header">
+    <a class="brand" href="index.html">Cannibus</a>
+    <nav class="nav" aria-label="Main navigation"><a href="products.html">Shop</a><a href="cart.html">Your bag</a></nav>
+    <a class="bag-link" href="cart.html">Review bag</a>
+  </header>
+  <main class="main">
+    <p class="eyebrow">Delivery and payment</p>
+    <h1>Checkout</h1>
+    <p class="intro">Enter the delivery address, then complete your secure EFT payment on Ozow. We never ask for your banking password or PIN.</p>
+    <section class="panel">
+      <h2>Order total</h2>
+      <div id="order-summary" class="summary"></div>
+    </section>
+    <p id="store-closed-notice" class="note" role="status" hidden>The store is temporarily closed for new orders.</p>
+    <p id="terms-version" class="note">Loading Terms and Conditions version…</p>
+    <form id="checkout-form" class="panel">
+      <h2>Delivery address</h2>
+      <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required></div>
+      <div class="field"><label for="email">Email for order updates</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" type="tel" autocomplete="tel" required></div>
+      <div class="field"><label for="address">Street address</label><input id="address" name="address" autocomplete="street-address" required></div>
+      <div class="field"><label for="address2">Apartment / unit (optional)</label><input id="address2" name="address2" autocomplete="address-line2"></div>
+      <div class="fields">
+        <div class="field"><label for="city">City / suburb</label><input id="city" name="city" autocomplete="address-level2" required></div>
+        <div class="field"><label for="province">Province</label>
+          <select id="province" name="province" required>
+            <option value="">Select province</option>
+            <option>Eastern Cape</option><option>Free State</option><option>Gauteng</option><option>KwaZulu-Natal</option>
+            <option>Limpopo</option><option>Mpumalanga</option><option>Northern Cape</option><option>North West</option><option>Western Cape</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label for="postal">Postal code</label><input id="postal" name="postalCode" autocomplete="postal-code" required></div>
+      <h2>Payment</h2>
+      <p><strong>Bank EFT via Ozow</strong></p>
+      <p class="note">You’ll be redirected to Ozow to select your bank and authorize the EFT. Your order is confirmed only after the server verifies Ozow’s payment notification.</p>
+      <label class="terms-acceptance"><input id="accept-terms" name="acceptTerms" type="checkbox" required><span>I have read and agree to the <a href="terms.html" target="_blank" rel="noopener">Terms and Conditions</a> and <a href="policy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+      <button class="button" type="submit">Pay securely with Ozow EFT</button>
+      <div id="message" class="message" role="alert"></div>
+    </form>
+  </main>
+  <footer class="footer">Cannibus · <a href="about.html">About</a> · <a href="policy.html">Policy</a> · <a href="terms.html">Terms and Conditions</a> · Secure EFT processing by Ozow</footer>
+</body>
+</html>

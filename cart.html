@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your bag — Cannibus</title>
+  <link rel="stylesheet" href="store.css">
+  <script src="store.js" defer></script>
+  <script defer>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const store = window.Storefront;
+      const list = document.getElementById("cart-list");
+      const summary = document.getElementById("summary");
+      const message = document.getElementById("message");
+      function render() {
+        const cart = store.readCart();
+        const entries = Object.entries(cart);
+        list.innerHTML = entries.length ? entries.map(([id, quantity]) => `
+          <div class="cart-line">
+            <div><div class="cart-name">${store.htmlEscape(store.products[id].name)}</div>
+              <div class="controls">
+                <button type="button" data-change="-1" data-id="${id}" aria-label="Remove one">−</button>
+                <span>${quantity}</span>
+                <button type="button" data-change="1" data-id="${id}" aria-label="Add one" ${quantity >= store.products[id].stock ? "disabled" : ""}>+</button>
+                <button class="remove" type="button" data-remove="${id}">Remove</button>
+              </div>
+            </div>
+            <strong>${store.money.format(store.products[id].price * quantity)}</strong>
+          </div>`).join("") : '<p class="empty">Your bag is empty.</p>';
+        const subtotal = store.subtotal(cart);
+        const delivery = store.shipping(cart);
+        summary.innerHTML = `
+          <div class="summary-line"><span>Subtotal</span><strong>${store.money.format(subtotal)}</strong></div>
+          <div class="summary-line"><span>Delivery</span><strong>${delivery ? store.money.format(delivery) : subtotal ? "Free" : store.money.format(0)}</strong></div>
+          <div class="summary-line total"><span>Total</span><strong>${store.money.format(subtotal + delivery)}</strong></div>`;
+        document.getElementById("checkout-link").hidden = entries.length === 0 || !store.siteSettings.storeOpen;
+        document.getElementById("store-closed-notice").hidden = store.siteSettings.storeOpen;
+      }
+      list.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        try {
+          const cart = store.readCart();
+          if (button.dataset.remove) {
+            delete cart[button.dataset.remove];
+            store.saveCart(cart);
+          } else {
+            store.addToCart(cart, button.dataset.id, Number(button.dataset.change));
+          }
+          render();
+        } catch (error) {
+          message.textContent = error.message;
+          message.classList.add("visible");
+        }
+      });
+      try {
+        const [, settings] = await Promise.all([store.loadProducts(), store.loadSiteSettings()]);
+        document.getElementById("store-announcement").textContent = [settings.announcement, store.freeShippingMessage()]
+          .filter(Boolean).join(" · ");
+        render();
+      } catch (error) {
+        message.textContent = error.message;
+        message.classList.add("visible");
+      }
+    });
+  </script>
+</head>
+<body>
+  <div class="bar" id="store-announcement">Thoughtful goods, delivered across South Africa</div>
+  <header class="header">
+    <a class="brand" href="index.html">Cannibus</a>
+    <nav class="nav" aria-label="Main navigation"><a href="products.html">Shop</a><a href="checkout.html">Checkout</a></nav>
+    <a class="bag-link" href="cart.html">Your bag</a>
+  </header>
+  <main class="main">
+    <p class="eyebrow">Review your order</p>
+    <h1>Your bag</h1>
+    <section class="panel">
+      <div id="cart-list" class="cart-list" aria-live="polite"></div>
+      <div id="summary" class="summary"></div>
+      <p id="store-closed-notice" class="note" role="status" hidden>The store is temporarily closed for new orders.</p>
+      <a id="checkout-link" class="button" href="checkout.html">Continue to delivery and EFT</a>
+      <p><a href="products.html">Continue shopping</a></p>
+    </section>
+    <div id="message" class="message" role="status"></div>
+  </main>
+  <footer class="footer">Cannibus · <a href="about.html">About</a> · <a href="policy.html">Privacy Policy</a> · <a href="terms.html">Terms and Conditions</a> · EFT checkout provided through Ozow</footer>
+</body>
+</html>

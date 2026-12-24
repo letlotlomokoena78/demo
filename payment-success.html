@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment status — Cannibus</title>
+  <link rel="stylesheet" href="store.css">
+  <script src="store.js" defer></script>
+  <script defer>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const status = document.getElementById("status");
+      const orderId = new URLSearchParams(window.location.search).get("orderId");
+      if (!orderId) {
+        status.textContent = "We couldn’t identify your order. Please contact the store with your payment confirmation.";
+        return;
+      }
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        try {
+          const order = await window.Storefront.getOrder(orderId);
+          if (order.status === "paid") {
+            const fulfillment = (order.fulfillmentStatus || "awaiting_fulfillment")
+              .replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+            const tracking = order.trackingReference ? ` Courier tracking: ${order.trackingReference}.` : "";
+            status.textContent = `Payment confirmed for order ${order.orderNumber || orderId}. Delivery status: ${fulfillment}.${tracking}`;
+            window.Storefront.clearCart();
+            sessionStorage.removeItem("field-found-checkout-attempt");
+            return;
+          }
+          if (order.status !== "pending") {
+            status.textContent = "The payment has not been confirmed. Please contact the store if money was deducted from your account.";
+            return;
+          }
+          status.textContent = "Your payment is still being confirmed by Ozow. Checking again shortly…";
+        } catch (error) {
+          status.textContent = `${error.message} Do not retry payment until you have checked whether a debit was made.`;
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+      }
+      status.textContent = "Payment is still pending. Please check again shortly or contact the store before placing another order.";
+    });
+  </script>
+</head>
+<body>
+  <div class="bar">Cannibus order update</div>
+  <header class="header"><a class="brand" href="index.html">Cannibus</a><nav class="nav"><a href="products.html">Shop</a></nav></header>
+  <main class="main">
+    <p class="eyebrow">Ozow EFT</p>
+    <h1>Checking your payment</h1>
+    <p class="intro">A redirect from the payment provider is not by itself proof of payment. We check the order status with our server.</p>
+    <div id="status" class="status" role="status" aria-live="polite">Checking order status…</div>
+    <p><a class="button" href="products.html">Continue shopping</a></p>
+  </main>
+  <footer class="footer">Cannibus · <a href="about.html">About</a> · <a href="policy.html">Privacy Policy</a> · <a href="terms.html">Terms and Conditions</a> · Payment confirmation is verified server-side</footer>
+</body>
+</html>

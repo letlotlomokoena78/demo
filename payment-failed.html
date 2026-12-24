@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment not completed — Cannibus</title>
+  <link rel="stylesheet" href="store.css">
+  <script src="store.js" defer></script>
+  <script defer>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const status = document.getElementById("status");
+      const retryButton = document.getElementById("retry-payment");
+      const orderId = new URLSearchParams(window.location.search).get("orderId")
+        || sessionStorage.getItem("field-found-last-order");
+      if (!orderId) {
+        status.textContent = "No pending order was found. Your bag is unchanged; return to checkout to place your order.";
+        retryButton.hidden = true;
+        return;
+      }
+      retryButton.addEventListener("click", async () => {
+        retryButton.disabled = true;
+        status.textContent = "Starting a new Ozow EFT session…";
+        try {
+          const payment = await window.Storefront.retryPayment(orderId);
+          window.location.assign(payment.paymentUrl);
+        } catch (error) {
+          status.textContent = error.message;
+          retryButton.disabled = false;
+        }
+      });
+      try {
+        for (let attempt = 0; attempt < 20; attempt += 1) {
+          const order = await window.Storefront.getOrder(orderId);
+          if (order.status === "paid") {
+            status.textContent = "This order is already marked as paid. No retry is needed.";
+            retryButton.hidden = true;
+            return;
+          }
+          if (order.status === "cancelled" || order.status === "failed") {
+            status.textContent = "The payment was not completed. You can try again using Ozow EFT.";
+            sessionStorage.removeItem("field-found-checkout-attempt");
+            return;
+          }
+          status.textContent = "Payment is still pending confirmation. Checking again shortly…";
+          retryButton.hidden = true;
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+        }
+        status.textContent = "Payment is still pending. Check your bank before starting another EFT or contact the store.";
+      } catch (error) {
+        status.textContent = `${error.message} If your bank account was debited, contact the store before retrying.`;
+        retryButton.hidden = true;
+      }
+    });
+  </script>
+</head>
+<body>
+  <div class="bar">Cannibus order update</div>
+  <header class="header"><a class="brand" href="index.html">Cannibus</a><nav class="nav"><a href="products.html">Shop</a><a href="cart.html">Your bag</a></nav></header>
+  <main class="main">
+    <p class="eyebrow">Ozow EFT</p>
+    <h1>Payment not completed</h1>
+    <p class="intro">Your order is not marked paid unless our server confirms the payment with Ozow. If you see a debit in your banking app, contact the store before retrying.</p>
+    <div id="status" class="status" role="status" aria-live="polite">Checking order status…</div>
+    <p><button id="retry-payment" class="button" type="button">Try Ozow EFT again</button></p>
+    <p><a href="cart.html">Return to your bag</a></p>
+  </main>
+  <footer class="footer">Cannibus · <a href="about.html">About</a> · <a href="policy.html">Privacy Policy</a> · <a href="terms.html">Terms and Conditions</a> · Payment confirmation is verified server-side</footer>
+</body>
+</html>

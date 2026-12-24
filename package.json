@@ -1,0 +1,25 @@
+{
+  "name": "cannibus-store",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "create-default-admin": "node scripts/create-default-admin.js",
+    "check": "node --check server.js && node --check database.js && node --check admin-auth.js && node --check store.js && node --check domain.js && node --check admin.js && node --check scripts/create-default-admin.js && node --check scripts/build-pages-demo.js && node --check scripts/pages-demo-api.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "google-auth-library": "^11.3.4",
+    "helmet": "^8.0.0",
+    "mssql": "^12.8.9",
+    "nodemailer": "^7.0.13"
+  }
+}

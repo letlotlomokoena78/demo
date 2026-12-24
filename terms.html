@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cannibus online store terms and conditions.">
+  <title>Terms and Conditions — Cannibus</title>
+  <link rel="stylesheet" href="store.css">
+  <script src="store.js" defer></script>
+</head>
+<body>
+  <div class="bar">Cannibus · Terms and Conditions</div>
+  <header class="header">
+    <a class="brand" href="/">Cannibus</a>
+    <nav class="nav" aria-label="Main navigation"><a href="store.html">Shop</a><a href="cart.html">Your bag</a><a href="checkout.html">Checkout</a></nav>
+  </header>
+  <main class="main">
+    <p class="eyebrow" id="terms-version">Loading Terms and Conditions version…</p>
+    <h1>Terms and Conditions</h1>
+    <p class="intro">Please read these terms before placing an order with Cannibus.</p>
+    <section class="panel">
+      <h2>Orders and payment</h2>
+      <p>Submitting checkout is an offer to purchase the listed items. An order is confirmed only when Cannibus verifies the successful Ozow payment notification. A payment redirect or receipt displayed by the browser alone does not confirm an order. Prices and stock are subject to correction before payment confirmation.</p>
+      <h2>Delivery</h2>
+      <p>You are responsible for providing accurate contact and delivery details. Delivery arrangements use the destination configured by Cannibus management. Delivery timing may depend on stock, location, and carrier availability. The store will contact you if an order needs clarification.</p>
+      <h2>Returns and order issues</h2>
+      <p>If an item is damaged, incorrect, or an order has another issue, contact the store promptly using the contact details provided with your order and include the order number and relevant details. Any return, replacement, or refund will be handled in accordance with applicable South African consumer law.</p>
+      <h2>Use of the store</h2>
+      <p>Use accurate information and do not interfere with the store, payment flow, or other customers’ access. Product descriptions and images are provided to help identify items; reasonable differences may occur between screen display and the delivered product.</p>
+      <h2>Privacy and changes</h2>
+      <p>Order information is handled as described in the <a href="policy.html">Privacy Policy</a>. These terms may be updated from time to time; the version and effective date above identify the terms presented at checkout.</p>
+    </section>
+  </main>
+  <footer class="footer"><a href="about.html">About</a> · <a href="policy.html">Privacy Policy</a></footer>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const label = document.getElementById("terms-version");
+      try {
+        const terms = await window.Storefront.getTerms();
+        const effectiveDate = new Intl.DateTimeFormat("en-ZA", {
+          day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
+        }).format(new Date(`${terms.effectiveDate}T00:00:00Z`));
+        label.textContent = `Effective ${effectiveDate} · Version ${terms.version}`;
+      } catch (error) {
+        label.textContent = "Terms and Conditions version could not be loaded.";
+      }
+    });
+  </script>
+</body>
+</html>

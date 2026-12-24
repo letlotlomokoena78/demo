@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>Admin Dashboard — Cannibus</title>
+  <link rel="stylesheet" href="store.css">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body class="admin-body">
+  <header class="admin-header">
+    <div class="header-brand-group">
+      <button id="menu-toggle" class="icon-button menu-toggle" type="button" aria-label="Open navigation" aria-controls="admin-menu" aria-expanded="false" hidden>
+        <span aria-hidden="true">&#9776;</span>
+      </button>
+      <a class="brand" href="/">Cannibus <span class="admin-brand-tag">ADMIN</span></a>
+    </div>
+    <div id="account-bar" class="account-bar" hidden>
+      <span id="staff-account"></span>
+      <span id="account-message" class="admin-message" role="status"></span>
+      <button id="logout-button" class="button button-secondary" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <section id="login-panel" class="login-panel panel" hidden>
+      <p class="eyebrow">Store team</p>
+      <h1 id="login-title">Sign in to your store</h1>
+      <p class="intro">Welcome please enter your credentials or Create an account</p>
+      <p id="login-message" class="admin-message" role="status" aria-live="polite"></p>
+      <form id="login-pin-form">
+        <div class="field"><label for="login-admin-id">ADMIN-ID</label><input id="login-admin-id" name="adminId" autocomplete="username" maxlength="40" required></div>
+        <div class="field"><label for="login-pin">Password</label><input id="login-pin" name="pin" type="password" autocomplete="current-password" required></div>
+        <button class="button" type="submit">Sign in</button>
+      </form>
+      <details id="credential-help" class="auth-help">
+        <summary>Lost your ADMIN-ID or password?</summary>
+        <p class="note">Contact Top Management directly. After verifying your identity, they can issue a new ADMIN-ID and password.</p>
+      </details>
+      <details id="admin-request-panel" class="auth-help">
+        <summary>Request admin access</summary>
+        <form id="admin-access-request-form">
+          <div class="field"><label for="request-name">Full name</label><input id="request-name" name="displayName" maxlength="80" autocomplete="name" required></div>
+          <div class="field"><label for="request-email">Email address</label><input id="request-email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
+          <div class="field"><label for="request-cell">South African mobile number</label><input id="request-cell" name="cellNumber" maxlength="30" autocomplete="tel" required></div>
+          <div class="field"><label for="request-age">Age</label><input id="request-age" name="age" type="number" min="18" max="120" required></div>
+          <div class="field"><label for="request-id">South African ID number</label><input id="request-id" name="idNumber" maxlength="13" inputmode="numeric" autocomplete="off" required></div>
+          <div class="field"><label for="request-role">Requested role</label><select id="request-role" name="requestedRole" required><option value="">Select a role</option><option value="website_management">Website Management</option><option value="delivery_management">Delivery Management</option><option value="staff_management">Staff Management</option></select></div>
+          <button class="button" type="submit">Send verification code</button>
+        </form>
+        <form id="admin-verification-form" hidden>
+          <div class="field"><label for="request-code">Six-digit email code</label><input id="request-code" name="code" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required></div>
+          <button class="button" type="submit">Verify application</button>
+          <button id="resend-request-code" class="button button-secondary" type="button">Resend code</button>
+        </form>
+        <p id="admin-request-message" class="admin-message" role="status" aria-live="polite"></p>
+      </details>
+      <a class="back-link" href="/">← Back to the store</a>
+    </section>
+
+    <nav id="admin-menu" class="admin-menu" aria-label="Admin dashboard" hidden>
+      <div class="menu-heading">
+        <p class="eyebrow">Workspace</p>
+        <strong id="sidebar-user-name">Admin</strong>
+        <span id="sidebar-user-role" class="menu-user-role">Staff</span>
+      </div>
+      <div class="admin-nav">
+        <a class="nav-item active" href="#dashboard-top"><span>Overview</span></a>
+        <a class="nav-item" href="#site-settings-panel"><span>Storefront</span></a>
+        <a class="nav-item" href="#orders-panel"><span>Orders</span></a>
+        <a class="nav-item" href="#products-panel"><span>Products</span></a>
+        <a class="nav-item" href="#staff-panel"><span>Admin users</span></a>
+        <a class="nav-item" href="#activity-panel"><span>Activity</span></a>
+      </div>
+      <a class="menu-store-link" href="/">View storefront</a>
+    </nav>
+
+    <section id="password-reset-panel" class="login-panel panel" hidden>
+      <p class="eyebrow">First sign-in</p>
+      <h1>Set your password</h1>
+      <p class="intro">Your temporary password has been used. Create a new password before accessing the admin dashboard.</p>
+      <p id="password-reset-message" class="admin-message" role="status" aria-live="polite"></p>
+      <form id="password-reset-form">
+        <div class="field"><label for="new-admin-password">New password</label><input id="new-admin-password" type="password" minlength="12" autocomplete="new-password" required><span id="new-admin-password-error" class="admin-message" role="alert"></span></div>
+        <div class="field"><label for="confirm-admin-password">Confirm new password</label><input id="confirm-admin-password" type="password" minlength="12" autocomplete="new-password" required></div>
+        <button class="button" type="submit">Save new password</button>
+      </form>
+      <button id="reset-logout-button" class="button button-secondary" type="button">Sign out</button>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div id="dashboard-top" class="dashboard-heading">
+        <div>
+          <p class="eyebrow">Cannibus operations</p>
+          <h1 id="dashboard-title">Store dashboard</h1>
+          <p id="dashboard-intro" class="intro"></p>
+        </div>
+        <a class="button button-secondary" href="/">View storefront</a>
+      </div>
+
+      <section id="site-settings-panel" class="admin-panel panel" aria-labelledby="site-settings-title" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Storefront controls</p><h2 id="site-settings-title">Website settings</h2></div>
+        </div>
+        <p class="note">Closing the store prevents new orders. Ozow credentials and legal Terms versions remain server-managed.</p>
+        <p id="site-settings-message" class="admin-message" role="status" aria-live="polite"></p>
+        <form id="site-settings-form" class="site-settings-form">
+          <label class="checkbox-field"><input id="site-store-open" type="checkbox"> Accept new orders</label>
+          <div class="field"><label for="site-announcement">Store announcement</label><textarea id="site-announcement" rows="3" maxlength="240" placeholder="Thoughtful goods, delivered across South Africa"></textarea></div>
+          <div class="advert-settings">
+            <label class="checkbox-field"><input id="advert-enabled" type="checkbox"> Show advert panel on the storefront</label>
+            <div class="field"><label for="advert-media">Advert images or videos</label><input id="advert-media" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"><span class="note">JPG, PNG, WebP, MP4 or WebM. Maximum 3 images, 3 videos, and 50 MB per item.</span></div>
+            <div class="advert-media-preview" id="advert-media-preview" hidden></div>
+            <button id="clear-advert-media" class="button button-secondary" type="button" hidden>Remove advert media</button>
+            <div class="field"><label for="advert-alt-text">Media description</label><input id="advert-alt-text" maxlength="160" placeholder="Description for screen readers"></div>
+            <div class="field"><label for="advert-headline">Advert headline</label><input id="advert-headline" maxlength="120" placeholder="New collection available"></div>
+            <div class="field"><label for="advert-message">Advert message</label><textarea id="advert-message" rows="3" maxlength="300" placeholder="Describe the promotion or announcement"></textarea></div>
+            <div class="field"><label for="advert-button-text">Button text</label><input id="advert-button-text" maxlength="40" placeholder="Shop now"></div>
+            <div class="field"><label for="advert-button-url">Button link</label><input id="advert-button-url" maxlength="500" placeholder="products.html or https://example.com"></div>
+          </div>
+          <div class="fields">
+            <div class="field"><label for="site-shipping-fee">Delivery fee (ZAR)</label><input id="site-shipping-fee" type="number" min="0" max="9999999.99" step="0.01" required></div>
+            <div class="field"><label for="site-free-shipping-threshold">Free delivery from (ZAR)</label><input id="site-free-shipping-threshold" type="number" min="0" max="9999999.99" step="0.01" required></div>
+          </div>
+          <p class="note">Set the free-delivery threshold to R0.00 to make delivery free for every order.</p>
+          <button class="button" type="submit">Save website settings</button>
+        </form>
+      </section>
+
+      <section id="metrics-panel" class="metrics-grid" aria-label="Store performance">
+        <a class="metric-card" href="#orders-panel"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m5 14v-7m5 7V3"/></svg></span><span>Revenue · 30 days</span><strong id="metric-revenue">—</strong><small>View orders</small></a>
+        <a class="metric-card" href="#orders-panel"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h10l3 4v12H4V7l3-4Zm-3 4h16M8 11h8M8 15h5"/></svg></span><span>Paid orders · 30 days</span><strong id="metric-orders">—</strong><small>View paid orders</small></a>
+        <a class="metric-card" href="#orders-panel"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></span><span>Paid today</span><strong id="metric-today">—</strong><small>Open orders</small></a>
+        <a class="metric-card" href="#orders-panel"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3V7Zm11 4h4l3 3v3h-7v-6ZM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg></span><span>Orders to fulfil</span><strong id="metric-fulfil">—</strong><small>Manage fulfilment</small></a>
+        <a class="metric-card" href="#orders-panel"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>Payments pending</span><strong id="metric-pending">—</strong><small>Review payments</small></a>
+        <a class="metric-card" href="#orders-panel"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2-5.3L4 9m0-5v5h5"/><path d="M12 8v5l3 2"/></svg></span><span>Returned orders</span><strong id="metric-returned">—</strong><small>Review returns</small></a>
+        <a id="inventory-review-card" class="metric-card metric-alert" href="#orders-panel" hidden><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2.7 20h18.6L12 3Zm0 6v5m0 3v.1"/></svg></span><span>Inventory reviews</span><strong id="metric-review">—</strong><small>Resolve inventory</small></a>
+      </section>
+
+      <section id="delivery-stats-panel" class="admin-panel panel operations-panel" aria-labelledby="delivery-stats-title" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Paid order movement</p><h2 id="delivery-stats-title">Delivery stats</h2></div>
+          <button id="refresh-delivery-stats" class="button button-secondary" type="button">Refresh</button>
+        </div>
+        <div class="operations-grid">
+          <article class="operation-stat"><span>Awaiting fulfilment</span><strong id="delivery-awaiting">—</strong></article>
+          <article class="operation-stat"><span>Processing</span><strong id="delivery-processing">—</strong></article>
+          <article class="operation-stat"><span>Shipped</span><strong id="delivery-shipped">—</strong></article>
+          <article class="operation-stat"><span>Delivered</span><strong id="delivery-delivered">—</strong></article>
+          <article class="operation-stat operation-alert"><span>Inventory review</span><strong id="delivery-review">—</strong></article>
+        </div>
+      </section>
+
+      <section id="system-health-panel" class="admin-panel panel operations-panel" aria-labelledby="system-health-title" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Live system analysis</p><h2 id="system-health-title">System monitor</h2></div>
+          <button id="refresh-system-health" class="button button-secondary" type="button">Refresh</button>
+        </div>
+        <p id="system-health-message" class="admin-message" role="status"></p>
+        <div class="operations-grid">
+          <article class="operation-stat"><span>Overall status</span><strong id="health-status">—</strong></article>
+          <article class="operation-stat"><span>Database</span><strong id="health-database">—</strong></article>
+          <article class="operation-stat"><span>Database latency</span><strong id="health-db-latency">—</strong></article>
+          <article class="operation-stat"><span>Server uptime</span><strong id="health-uptime">—</strong></article>
+          <article class="operation-stat"><span>Process memory</span><strong id="health-memory">—</strong></article>
+          <article class="operation-stat"><span>Runtime</span><strong id="health-runtime">—</strong></article>
+        </div>
+      </section>
+
+      <section id="orders-panel" class="admin-panel panel" aria-labelledby="orders-title">
+        <div class="panel-heading">
+          <div><p class="eyebrow">Payments and delivery</p><h2 id="orders-title">Orders</h2></div>
+          <a id="export-orders" class="button button-secondary" href="/api/admin/orders/export.csv">Export CSV</a>
+        </div>
+        <form id="order-filters" class="filter-row">
+          <label class="filter-search">Search orders<input id="order-search" name="q" type="search" maxlength="100" placeholder="Order, customer, email"></label>
+          <label>Payment<select id="payment-filter" name="status">
+            <option value="">All payments</option><option value="pending">Pending</option><option value="paid">Paid</option>
+            <option value="cancelled">Cancelled</option><option value="failed">Failed</option>
+            <option value="returned">Returned</option>
+          </select></label>
+          <label>Delivery<select id="fulfillment-filter" name="fulfillment">
+            <option value="">All delivery stages</option><option value="awaiting_fulfillment">Awaiting fulfilment</option>
+            <option value="processing">Processing</option><option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option><option value="inventory_review">Inventory review</option>
+          </select></label>
+          <button class="button" type="submit">Search</button>
+        </form>
+        <p id="orders-message" class="admin-message" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Order</th><th>Customer</th><th>Payment</th><th>Delivery</th><th>Total</th><th>Placed</th><th></th></tr></thead>
+            <tbody id="orders-table"></tbody>
+          </table>
+        </div>
+        <div class="pagination"><button id="previous-page" class="button button-secondary" type="button">Previous</button><span id="page-label">Page 1</span><button id="next-page" class="button button-secondary" type="button">Next</button></div>
+      </section>
+
+      <section id="ozow-panel" class="admin-panel panel" aria-labelledby="ozow-title" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Bank EFT payments</p><h2 id="ozow-title">Ozow merchant setup</h2></div>
+        </div>
+        <p class="note">Credentials are encrypted on the server. Blank key fields keep the existing saved keys. Switch to live only after Ozow test payments pass.</p>
+        <p id="ozow-message" class="admin-message" role="status" aria-live="polite"></p>
+        <form id="ozow-settings-form" class="smtp-settings-form">
+          <div class="field"><label for="ozow-site-code">Site code</label><input id="ozow-site-code" maxlength="100" autocomplete="off" required></div>
+          <div class="field"><label for="ozow-api-base-url">API base URL</label><input id="ozow-api-base-url" type="url" maxlength="255" value="https://api.ozow.com" required></div>
+          <div class="field"><label for="ozow-private-key">Private key</label><input id="ozow-private-key" type="password" maxlength="500" autocomplete="new-password" placeholder="Leave blank to keep saved key"></div>
+          <div class="field"><label for="ozow-api-key">API key</label><input id="ozow-api-key" type="password" maxlength="500" autocomplete="new-password" placeholder="Leave blank to keep saved key"></div>
+          <label class="checkbox-field"><input id="ozow-is-test" type="checkbox" checked> Use Ozow test mode</label>
+          <div class="smtp-actions">
+            <button class="button" type="submit">Save Ozow settings</button>
+            <span id="ozow-credential-status" class="note"></span>
+          </div>
+        </form>
+      </section>
+
+      <section id="smtp-panel" class="admin-panel panel" aria-labelledby="smtp-title" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Order notifications</p><h2 id="smtp-title">SMTP email settings</h2></div>
+        </div>
+        <p class="note">Credentials are encrypted on the server. A blank password keeps the existing saved password.</p>
+        <p id="smtp-message" class="admin-message" role="status" aria-live="polite"></p>
+        <form id="smtp-settings-form" class="smtp-settings-form">
+          <div class="field"><label for="smtp-host">SMTP host</label><input id="smtp-host" maxlength="255" placeholder="smtp.example.com" autocomplete="url" required></div>
+          <div class="field"><label for="smtp-port">SMTP port</label><input id="smtp-port" type="number" min="1" max="65535" value="587" required></div>
+          <label class="checkbox-field"><input id="smtp-secure" type="checkbox"> Encryption enabled (TLS/SSL)<span class="note">True = implicit TLS, usually port 465; false = no implicit TLS, usually port 587.</span></label>
+          <label class="checkbox-field"><input id="smtp-auth" type="checkbox" checked> Authentication enabled (username and password)<span class="note">True = authenticate to the SMTP server; false = send without authentication.</span></label>
+          <div class="field"><label for="smtp-user">SMTP username</label><input id="smtp-user" maxlength="254" autocomplete="username"></div>
+          <div class="field"><label for="smtp-pass">SMTP password</label><input id="smtp-pass" type="password" maxlength="500" autocomplete="new-password" placeholder="Leave blank to keep saved password"></div>
+          <div class="field"><label for="smtp-from">Sender email</label><input id="smtp-from" type="email" maxlength="254" placeholder="orders@example.com" required></div>
+          <div class="smtp-actions">
+            <button class="button" type="submit">Save SMTP settings</button>
+            <button id="smtp-test-button" class="button button-secondary" type="button">Test connection</button>
+            <span id="smtp-password-status" class="note"></span>
+          </div>
+        </form>
+      </section>
+
+      <section id="products-panel" class="admin-panel panel" aria-labelledby="products-title">
+        <div class="panel-heading">
+          <div><p class="eyebrow">Catalog and availability</p><h2 id="products-title">Products & stock</h2></div>
+          <button id="add-product-button" class="button" type="button">Add product</button>
+        </div>
+        <p class="note">Stock shown here is available stock. Items are reserved at checkout and returned to stock if payment fails or expires.</p>
+        <p id="products-message" class="admin-message" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Product</th><th>Price</th><th>Available</th><th>Store listing</th><th></th></tr></thead>
+            <tbody id="products-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="activity-panel" class="admin-panel panel" aria-labelledby="activity-title">
+        <div class="panel-heading">
+          <div><p class="eyebrow">Accountability</p><h2 id="activity-title">Recent admin activity</h2></div>
+        </div>
+        <ol id="activity-list" class="activity-list" aria-live="polite"></ol>
+        <p id="activity-message" class="admin-message" role="status"></p>
+      </section>
+
+      <section id="staff-panel" class="admin-panel panel" aria-labelledby="staff-title" hidden>
+        <div class="panel-heading">
+          <div><p class="eyebrow">Access and accounts</p><h2 id="staff-title">Admin users</h2></div>
+          <button id="top-management-access" class="button button-secondary" type="button" hidden>Top Management sign-in</button>
+        </div>
+        <p class="note">Create an ADMIN-ID and password directly, then give both credentials to the authorised user. Replacing credentials immediately signs out the user and invalidates the old credentials.</p>
+        <section class="staff-create-section" aria-labelledby="staff-create-title">
+          <div class="staff-create-heading"><p class="eyebrow">New account</p><h3 id="staff-create-title">Create admin user</h3></div>
+          <form id="staff-form" class="staff-form">
+            <div class="field"><label for="staff-admin-id">ADMIN-ID (6–40 letters, numbers, dots, underscores, @ signs, or hyphens)</label><input id="staff-admin-id" name="adminId" pattern="[A-Za-z0-9][A-Za-z0-9._@\-]{5,39}" maxlength="40" autocomplete="off" required></div>
+            <div class="field"><label for="staff-pin">Password</label><input id="staff-pin" name="pin" type="password" minlength="12" autocomplete="new-password" aria-describedby="staff-password-error" required><span id="staff-password-error" class="admin-message" role="alert"></span></div>
+            <div class="field"><label for="staff-name">User name</label><input id="staff-name" name="displayName" maxlength="80" required></div>
+            <div class="field"><label for="staff-role">Role</label><select id="staff-role" name="role" required><option value="">Select a role</option><option value="website_management">Website Management</option><option value="delivery_management">Delivery Management</option><option value="staff_management">Staff Management</option><option id="staff-role-top-management" value="top_management">Top Management</option></select></div>
+            <button class="button" type="submit">Create account</button>
+          </form>
+        </section>
+        <p id="staff-message" class="admin-message" role="status" aria-live="polite"></p>
+        <div id="staff-credential" class="credential-result" role="status" hidden></div>
+        <section id="staff-applications-section" class="staff-create-section" aria-labelledby="staff-applications-title" hidden>
+          <div class="staff-create-heading"><p class="eyebrow">Public applications</p><h3 id="staff-applications-title">Pending admin access requests</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Applicant</th><th>Email</th><th>Requested role</th><th>Status</th><th>Decision</th></tr></thead>
+              <tbody id="staff-applications-table"></tbody>
+            </table>
+          </div>
+        </section>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ADMIN-ID</th><th>Name</th><th>Role</th><th>Status</th><th>Account action</th></tr></thead>
+            <tbody id="staff-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </section>
+  </main>
+
+  <dialog id="order-dialog" class="admin-dialog">
+    <div class="dialog-heading"><div><p class="eyebrow">Order details</p><h2 id="dialog-order-number"></h2></div><button class="icon-button" data-close="order-dialog" type="button" aria-label="Close">×</button></div>
+    <div id="order-details" class="order-details"></div>
+    <form id="fulfillment-form">
+      <input id="fulfillment-order-id" type="hidden">
+      <div class="field"><label for="fulfillment-status">Delivery status</label><select id="fulfillment-status" name="fulfillmentStatus" required>
+        <option value="awaiting_fulfillment">Awaiting fulfilment</option><option value="processing">Processing</option>
+        <option value="shipped">Shipped</option><option value="delivered">Delivered</option>
+        <option value="inventory_review" disabled>Inventory review · resolve stock first</option>
+      </select></div>
+      <div class="field"><label for="tracking-reference">Courier tracking reference</label><input id="tracking-reference" name="trackingReference" maxlength="100"></div>
+      <p id="fulfillment-message" class="admin-message" role="status"></p>
+      <div class="dialog-actions">
+        <button class="button" type="submit">Save delivery update</button>
+        <button id="mark-returned-button" class="button button-secondary" type="button">Mark as returned</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="staff-credentials-dialog" class="admin-dialog">
+    <div class="dialog-heading"><div><p class="eyebrow">Replace credentials</p><h2 id="credentials-dialog-title">Issue new ADMIN-ID and password</h2></div><button class="icon-button" data-close="staff-credentials-dialog" type="button" aria-label="Close">×</button></div>
+    <p class="note">Choose the replacement ADMIN-ID and password yourself. This signs out the staff member and invalidates their old credentials.</p>
+    <form id="staff-credentials-form">
+      <input id="credentials-previous-id" type="hidden">
+      <div class="field"><label for="credentials-admin-id">New ADMIN-ID (6–40 letters, numbers, dots, underscores, @ signs, or hyphens)</label><input id="credentials-admin-id" name="adminId" pattern="[A-Za-z0-9][A-Za-z0-9._@\-]{5,39}" maxlength="40" autocomplete="off" required></div>
+      <div class="field"><label for="credentials-pin">New password</label><input id="credentials-pin" name="pin" type="password" minlength="12" autocomplete="new-password" aria-describedby="credentials-password-error" required><span id="credentials-password-error" class="admin-message" role="alert"></span></div>
+      <p id="credentials-message" class="admin-message" role="status" aria-live="polite"></p>
+      <button class="button" type="submit">Replace credentials</button>
+    </form>
+  </dialog>
+
+  <dialog id="product-dialog" class="admin-dialog">
+    <div class="dialog-heading"><div><p class="eyebrow">Product catalog</p><h2 id="product-dialog-title">Add product</h2></div><button class="icon-button" data-close="product-dialog" type="button" aria-label="Close">×</button></div>
+    <form id="product-form">
+        <div class="field"><label for="product-id">Product ID (lowercase letters, numbers, hyphens)</label><input id="product-id" name="id" maxlength="30" pattern="[a-z0-9][a-z0-9\-]{0,29}" required></div>
+      <div class="field"><label for="product-name">Product name</label><input id="product-name" name="name" maxlength="120" required></div>
+      <div class="field"><label for="product-description">Description</label><textarea id="product-description" name="description" rows="3" maxlength="500" required></textarea></div>
+      <div class="fields">
+        <div class="field"><label for="product-image">Product image</label><input id="product-image" name="image" type="file" accept="image/jpeg,image/png,image/webp"><img id="product-image-preview" class="product-image-preview" alt="Selected product preview" hidden></div>
+        <div class="field"><label for="product-price">Price (ZAR)</label><input id="product-price" name="price" type="number" min="0.01" max="9999999.99" step="0.01" required></div>
+      </div>
+      <div class="fields">
+        <div class="field"><label for="product-stock">Available stock</label><input id="product-stock" name="stockQuantity" type="number" min="0" max="1000000" step="1" required></div>
+        <label class="checkbox-field"><input id="product-active" name="active" type="checkbox" checked> Listed in the store</label>
+      </div>
+      <p id="product-form-message" class="admin-message" role="status"></p>
+      <button class="button" type="submit">Save product</button>
+    </form>
+  </dialog>
+</body>
+</html>

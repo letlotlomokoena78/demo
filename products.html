@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop — Cannibus</title>
+  <link rel="stylesheet" href="store.css">
+  <script src="store.js" defer></script>
+  <script defer>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const store = window.Storefront;
+      const grid = document.getElementById("products");
+      const bag = document.getElementById("bag-count");
+      const message = document.getElementById("message");
+      try {
+        const [catalog, settings] = await Promise.all([store.loadProducts(), store.loadSiteSettings()]);
+        document.getElementById("store-announcement").textContent = [settings.announcement, store.freeShippingMessage()]
+          .filter(Boolean).join(" · ");
+        document.getElementById("store-closed-notice").hidden = settings.storeOpen;
+        const { products, money, readCart, addToCart, itemCount, htmlEscape } = store;
+        bag.textContent = itemCount(readCart());
+        const productEntries = Object.entries(products);
+        if (productEntries.length === 0) {
+          grid.innerHTML = '<p class="message visible">The collection is being prepared. Please check back soon.</p>';
+        } else {
+          grid.innerHTML = productEntries.map(([id, product]) => `
+          <article class="card">
+            <div class="art" aria-hidden="true">${/^data:image\/(?:jpeg|png|webp);base64,/i.test(product.image) ? `<img src="${htmlEscape(product.image)}" alt="">` : htmlEscape(product.image)}</div>
+            <div class="card-body">
+              <div class="product-line"><h2>${htmlEscape(product.name)}</h2><span class="price">${money.format(product.price)}</span></div>
+              <p class="description">${htmlEscape(product.description)}</p>
+              <button class="button" type="button" data-add="${id}" ${product.stock === 0 || !settings.storeOpen ? "disabled" : ""}>${product.stock === 0 ? "Out of stock" : settings.storeOpen ? "Add to bag" : "Orders paused"}</button>
+            </div>
+          </article>`).join("");
+        }
+        grid.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-add]");
+          if (!button) return;
+          try {
+            const cart = readCart();
+            addToCart(cart, button.dataset.add);
+            bag.textContent = itemCount(readCart());
+            message.textContent = `${products[button.dataset.add].name} added to your bag.`;
+            message.classList.add("visible");
+          } catch (error) {
+            message.textContent = error.message;
+            message.classList.add("visible");
+          }
+        });
+      } catch (error) {
+        message.textContent = error.message;
+        message.classList.add("visible");
+      }
+    });
+  </script>
+</head>
+<body>
+  <div class="bar" id="store-announcement">Thoughtful goods, delivered across South Africa</div>
+  <header class="header">
+    <a class="brand" href="index.html">Cannibus</a>
+    <nav class="nav" aria-label="Main navigation"><a href="products.html">Shop</a><a href="checkout.html">Checkout</a></nav>
+    <a class="bag-link" href="cart.html">Bag <span id="bag-count">0</span></a>
+  </header>
+  <main class="main">
+    <p class="eyebrow">The collection</p>
+    <h1>A few good finds</h1>
+    <p class="intro">Small-batch home and lifestyle goods, chosen with care. Prices are shown in South African rand.</p>
+    <p id="store-closed-notice" class="note" role="status" hidden>The store is temporarily closed for new orders.</p>
+    <div id="products" class="grid" aria-live="polite"></div>
+    <div id="message" class="message" role="status"></div>
+  </main>
+  <footer class="footer">Cannibus · <a href="about.html">About</a> · <a href="policy.html">Privacy Policy</a> · <a href="terms.html">Terms and Conditions</a> · Bank EFT checkout powered by Ozow</footer>
+</body>
+</html>
