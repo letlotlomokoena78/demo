@@ -1137,6 +1137,7 @@ app.get("/api/terms", (_req, res) => {
   res.json({ version: TERMS_VERSION, effectiveDate: TERMS_EFFECTIVE_DATE });
 });
 app.get("/api/site-settings", async (_req, res, next) => {
+  if (config.nodeEnv === "test") return res.json(publicSiteSettings(null));
   try {
     const result = await pool.query(
       `SELECT store_open, announcement_text, shipping_fee_cents, free_shipping_threshold_cents,
@@ -2746,13 +2747,16 @@ app.use((error, _req, res, _next) => {
 
 let httpServer;
 let staleOrderTimer;
+const testMode = config.nodeEnv === "test";
 try {
-  await retryDatabaseOperation(initializeDatabase, "SQL Server database initialization");
-  await loadStoredOzowSettings();
-  if (!config.ozowConfigured) {
-    console.warn("Ozow merchant credentials are not configured; checkout is disabled.");
+  if (!testMode) {
+    await retryDatabaseOperation(initializeDatabase, "SQL Server database initialization");
+    await loadStoredOzowSettings();
+    if (!config.ozowConfigured) {
+      console.warn("Ozow merchant credentials are not configured; checkout is disabled.");
+    }
   }
-  const pfxPath = process.env.HTTPS_PFX_PATH?.trim();
+  const pfxPath = testMode ? "" : process.env.HTTPS_PFX_PATH?.trim();
   if (pfxPath) {
     const pfx = await fs.readFile(path.resolve(ROOT, pfxPath));
     httpServer = https.createServer({
@@ -2762,20 +2766,23 @@ try {
       console.log(`Cannibus HTTPS server listening on port ${config.port} (${config.nodeEnv}).`);
     });
   } else {
-    httpServer = app.listen(config.port, () => {
-      console.log(`Cannibus server listening on port ${config.port} (${config.nodeEnv}).`);
-    });
+    const onListening = () => console.log(`Cannibus server listening on port ${config.port} (${config.nodeEnv}).`);
+    httpServer = testMode
+      ? app.listen(config.port, "127.0.0.1", onListening)
+      : app.listen(config.port, onListening);
   }
   httpServer.requestTimeout = 30000;
-  void expireStaleOrders().catch((error) => console.error("Could not release expired order inventory.", error));
-  staleOrderTimer = setInterval(() => {
+  if (!testMode) {
     void expireStaleOrders().catch((error) => console.error("Could not release expired order inventory.", error));
-  }, 60000);
-  const databaseHealthTimer = setInterval(() => {
-    void retryDatabaseOperation(() => pool.query("SELECT 1"), "SQL Server health check");
-  }, 10000);
-  databaseHealthTimer.unref();
-  staleOrderTimer.unref();
+    staleOrderTimer = setInterval(() => {
+      void expireStaleOrders().catch((error) => console.error("Could not release expired order inventory.", error));
+    }, 60000);
+    const databaseHealthTimer = setInterval(() => {
+      void retryDatabaseOperation(() => pool.query("SELECT 1"), "SQL Server health check");
+    }, 10000);
+    databaseHealthTimer.unref();
+    staleOrderTimer.unref();
+  }
 } catch (error) {
   console.error("The store backend could not start.", error);
   await pool.end();
